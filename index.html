@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Endless Spell</title>
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: black;
+    color: #e8e2d0;
+    font-family: Georgia, serif;
+}
+
+#text {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    top: 40%;
+    opacity: 0;
+    transition: opacity 2s;
+    font-size: 22px;
+    pointer-events: none;
+}
+
+#start {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    top: 50%;
+    cursor: pointer;
+    font-size: 24px;
+    letter-spacing: 2px;
+}
+
+canvas {
+    position: absolute;
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div id="start">begin the spell</div>
+<div id="text"></div>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+const text = document.getElementById("text");
+const start = document.getElementById("start");
+
+let particles = [];
+let t = 0;
+let awareness = 0;
+let lastMove = Date.now();
+let phaseShift = 0;
+
+// 🌟 PARTICLES
+class Particle {
+    constructor() {
+        this.reset();
+    }
+
+    reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.vx = (Math.random() - 0.5) * 0.6;
+        this.vy = (Math.random() - 0.5) * 0.6;
+        this.size = Math.random() * 2 + 1;
+        this.life = Math.random() * 500 + 200;
+    }
+
+    update() {
+        this.x += this.vx + Math.sin(t + this.y * 0.01) * 0.2;
+        this.y += this.vy + Math.cos(t + this.x * 0.01) * 0.2;
+
+        this.life--;
+
+        if (this.life <= 0) this.reset();
+
+        if (this.x < 0) this.x = canvas.width;
+        if (this.x > canvas.width) this.x = 0;
+        if (this.y < 0) this.y = canvas.height;
+        if (this.y > canvas.height) this.y = 0;
+    }
+
+    draw(color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+for (let i = 0; i < 300; i++) particles.push(new Particle());
+
+// 🌈 COLOR EVOLUTION
+function getColor() {
+    let r = Math.sin(t * 0.3 + phaseShift) * 127 + 128;
+    let g = Math.sin(t * 0.5 + 2 + phaseShift) * 127 + 128;
+    let b = Math.sin(t * 0.7 + 4 + phaseShift) * 127 + 128;
+
+    return `rgba(${r},${g},${b},0.6)`;
+}
+
+// 🧠 WHISPERS
+function whisper() {
+    const lines = [
+        "the spell is still forming",
+        "you are part of it now",
+        "it shifts when you move",
+        "it listens when you stop",
+        "this moment has no edge",
+        "it continues beyond you",
+        "you are not outside it",
+        "you are inside the pattern"
+    ];
+
+    setText(lines[Math.floor(Math.random() * lines.length)]);
+}
+
+// ✨ TEXT
+function setText(msg) {
+    text.style.opacity = 0;
+    setTimeout(() => {
+        text.innerHTML = msg;
+        text.style.opacity = 1;
+    }, 1000);
+}
+
+// 🌀 LOOP
+function loop() {
+    ctx.fillStyle = "rgba(0,0,0,0.08)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    let color = getColor();
+
+    particles.forEach(p => {
+        p.update();
+        p.draw(color);
+    });
+
+    // awareness grows over time
+    awareness += 0.0005;
+
+    // phase shifting slowly forever
+    phaseShift += 0.0003;
+
+    // stillness detection
+    if (Date.now() - lastMove > 8000) {
+        if (Math.random() < 0.01) whisper();
+    }
+
+    // random whispers
+    if (Math.random() < 0.002 + awareness * 0.002) {
+        whisper();
+    }
+
+    t += 0.01;
+    requestAnimationFrame(loop);
+}
+
+// 🎮 INTERACTION
+document.addEventListener("mousemove", e => {
+    lastMove = Date.now();
+
+    particles.forEach(p => {
+        let dx = p.x - e.clientX;
+        let dy = p.y - e.clientY;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+
+        if (dist < 120) {
+            p.vx += dx * 0.0005;
+            p.vy += dy * 0.0005;
+        }
+    });
+});
+
+// ✨ CLICK MAGIC
+document.addEventListener("click", e => {
+    for (let i = 0; i < 20; i++) {
+        particles.push(new Particle());
+    }
+    setText("the spell responds");
+});
+
+// START
+start.onclick = () => {
+    start.style.display = "none";
+    loop();
+};
+</script>
+
+</body>
+</html>
